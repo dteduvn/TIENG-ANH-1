@@ -198,6 +198,11 @@ const NEWU=new Set([1,2,3]);
 const ACTSN=ACTS.slice(0,4).concat([['mem','Lật thẻ'],['pick','Chọn từ đúng'],['tiles','Xếp chữ'],['type','Nghe đánh chữ']],ACTS.slice(4));
 const actsOf=n=>NEWU.has(+n)?ACTSN:ACTS;
 const ALLACTS=ACTSN;
+/* Vẽ thanh bài + khoá; vẽ lại ngay khi làm xong 1 bài (tránh nút cũ còn khoá) */
+function drawTabs(n,act){const p=progress[n]||{},cur=curAct(n);return `<nav class="tabs">${actsOf(n).map(a=>!isOpenA(n,a[0])?`<button type="button" class="tab lock" data-a="${a[0]}">🔒 ${a[1]}${p[a[0]]?' <span class="ok">✓</span>':''}</button>`:`<a class="tab${a[0]===act?' on':''}" href="#/u/${n}/${a[0]}">${a[1]}${p[a[0]]?' <span class="ok">✓</span>':''}</a>`).join('')}</nav>
+ <p class="hint" id="lkmsg" style="text-align:center;margin:4px 0 10px">${cur?'🔒 Em làm lần lượt từng bài. Xong cả unit thì được mở lại các bài để ôn.':'⭐ Em đã xong cả unit! Giờ em mở lại bài nào cũng được.'}</p>`}
+function bindLocks(n){$$('.tab.lock').forEach(b=>b.onclick=()=>{const a=b.dataset.a;if(isOpenA(n,a)){location.hash='#/u/'+n+'/'+a;return}const p=progress[n]||{},c=curAct(n),m=$('#lkmsg');m.className='fb bad';m.textContent=p[a]?'Bài này em làm rồi. Làm xong cả unit thì mới mở lại để ôn nhé.':`Em làm xong bài “${c?c[1]:''}” trước nhé.`;bump(b)})}
+function refreshTabs(n){try{const h=location.hash.match(/^#\/u\/(\d+)\/(\w+)/);if(!h||+h[1]!==+n)return;const nav=$('nav.tabs'),m=$('#lkmsg');if(!nav)return;if(m)m.remove();nav.outerHTML=drawTabs(n,h[2]);bindLocks(n)}catch(e){}}
 /* Khoá từng bài: chỉ mở bài đầu tiên chưa làm; bài đã làm khoá lại tới khi xong cả unit (tránh xem lại để chép) */
 const curAct=n=>{const p=progress[n]||{};return actsOf(n).find(a=>!p[a[0]])||null};
 const isOpenA=(n,a)=>{const c=curAct(n);return !c||c[0]===a};
@@ -205,7 +210,7 @@ const nextOf=(n,a)=>{const L=actsOf(n),i=L.findIndex(x=>x[0]===a);return i>=0&&i
 /* ---------- storage ---------- */
 const store={get(k,d){try{const v=localStorage.getItem('dt1_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('dt1_'+k,JSON.stringify(v))}catch(e){}}};
 let progress=store.get('progress',{});let studentName=store.get('name','');
-function markDone(u,a,score,total){progress[u]=progress[u]||{};progress[u][a]=true;store.set('progress',progress);report(u,a,score,total)}
+function markDone(u,a,score,total){progress[u]=progress[u]||{};progress[u][a]=true;store.set('progress',progress);report(u,a,score,total);refreshTabs(u)}
 /* Gửi kết quả về Google Sheet + email */
 const WEB_KEY='dt1-P-Qi84sR1eJFXgH3',LOP_NAME='Lớp 1';
 const RESULT_URL='https://script.google.com/macros/s/AKfycbwNvUxqawuF1CsfCmNbACWGQy-cuUydZNQ4qQz70BrIPYUd4SQze2BSPh7cvCx963k3/exec';
@@ -266,11 +271,10 @@ function unitView(n,act){
  const p=progress[n]||{},cur=curAct(n);act=act||(cur?cur[0]:'map');const lk=a=>!isOpenA(n,a);
  $('#app').innerHTML=`<button class="back" type="button" onclick="location.hash='#/units'">← Danh sách Unit</button>
  <h1>Unit ${u.n}: ${esc(u.title)}</h1><p class="sub">${esc(u.vi)}</p>
- <nav class="tabs">${actsOf(n).map(a=>lk(a[0])?`<button type="button" class="tab lock" data-a="${a[0]}">🔒 ${a[1]}${p[a[0]]?' <span class="ok">✓</span>':''}</button>`:`<a class="tab${a[0]===act?' on':''}" href="#/u/${n}/${a[0]}">${a[1]}${p[a[0]]?' <span class="ok">✓</span>':''}</a>`).join('')}</nav>
- <p class="hint" id="lkmsg" style="text-align:center;margin:4px 0 10px">${cur?'🔒 Em làm lần lượt từng bài. Xong cả unit thì được mở lại các bài để ôn.':'⭐ Em đã xong cả unit! Giờ em mở lại bài nào cũng được.'}</p>
+ ${drawTabs(n,act)}
  <section class="panel" id="pn"></section>`;
  if(!actsOf(n).some(a=>a[0]===act)){location.hash='#/u/'+n;return}
- $$('.tab.lock').forEach(b=>b.onclick=()=>{const m=$('#lkmsg');m.className='fb bad';m.textContent=p[b.dataset.a]?'Bài này em làm rồi. Làm xong cả unit thì mới mở lại để ôn nhé.':`Em làm xong bài “${cur[1]}” trước nhé.`;bump(b)});
+ bindLocks(n);
  if(lk(act)){location.replace('#/u/'+n+'/'+cur[0]);return}
  ({map:vMap,fc:vFc,tap:vTap,match:vMatch,pop:vPop,mem:vMem,pick:vPick,tiles:vTiles,type:vType})[act](u);
 }
@@ -484,7 +488,7 @@ window.addEventListener('hashchange',route);route();
 <div id="dt-brand" aria-hidden="true" style="position:fixed;right:6px;bottom:3px;z-index:2147483646;font:10px/1.2 system-ui,sans-serif;color:rgba(90,70,0,.38);pointer-events:none;user-select:none;-webkit-user-select:none">© D&amp;T Academy · tài liệu nội bộ</div>
 <script>
 /* Tự cập nhật bản mới: chỉ tải file ver_lop1.txt (vài byte), không cần phụ huynh làm mới trang */
-(function(){var VER='20261211',F='ver_lop1.txt';
+(function(){var VER='20261211b',F='ver_lop1.txt';
  function chk(auto){try{fetch(F+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();
   if(!/^\d{8}[a-z]?$/.test(t)||t<=VER)return;var k='dt_upd_'+F+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
   var busy=/^#\/(u|noi|viet)\/\d+\/\w+/.test(location.hash)&&!document.querySelector('.done-box');
