@@ -482,5 +482,19 @@ function route(){stopSay();const h=location.hash.replace(/^#\/?/,'').split('/');
 window.addEventListener('hashchange',route);route();
 </script>
 <div id="dt-brand" aria-hidden="true" style="position:fixed;right:6px;bottom:3px;z-index:2147483646;font:10px/1.2 system-ui,sans-serif;color:rgba(90,70,0,.38);pointer-events:none;user-select:none;-webkit-user-select:none">© D&amp;T Academy · tài liệu nội bộ</div>
+<script>
+/* Tự cập nhật bản mới: chỉ tải file ver_lop1.txt (vài byte), không cần phụ huynh làm mới trang */
+(function(){var VER='20261211',F='ver_lop1.txt';
+ function chk(auto){try{fetch(F+'?t='+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.text():''}).then(function(t){t=(t||'').trim();
+  if(!/^\d{8}[a-z]?$/.test(t)||t<=VER)return;var k='dt_upd_'+F+t;try{if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,1)}catch(e){}
+  var busy=/^#\/(u|noi|viet)\/\d+\/\w+/.test(location.hash)&&!document.querySelector('.done-box');
+  var go=function(){location.replace(location.pathname+'?v='+t+location.hash)};
+  if(auto||!busy)return go();
+  var b=document.createElement('button');b.type='button';b.textContent='✨ Có bài mới – chạm để cập nhật';
+  b.style.cssText='position:fixed;left:50%;bottom:16px;transform:translateX(-50%);z-index:9999;border:0;border-radius:999px;padding:14px 22px;font:inherit;font-weight:800;font-size:17px;background:#FF8A5B;color:#fff;box-shadow:0 6px 18px rgba(0,0,0,.2)';
+  b.onclick=go;document.body.appendChild(b)}).catch(function(){})}catch(e){}}
+ window.DT_VER=VER;chk(true);document.addEventListener('visibilitychange',function(){if(!document.hidden)chk(false)});
+})();
+</script>
 </body>
 </html>
